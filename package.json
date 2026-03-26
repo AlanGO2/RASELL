@@ -1,0 +1,16 @@
+{
+  "name": "rasell",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "api": "node api.mjs" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.8"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^21.0.0"
+  }
+}

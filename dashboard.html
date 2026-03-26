@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RASELL — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base:    #060A13;
+      --bg-surface: #0B1628;
+      --bg-card:    #0F1E36;
+      --primary:    #00C896;
+      --primary-dim:rgba(0,200,150,0.12);
+      --amber:      #FF9F1C;
+      --text-main:  #E8F0FE;
+      --text-muted: #7A90B0;
+      --border:     rgba(0,200,150,0.14);
+      --sidebar-w:  240px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      display: flex;
+      overflow: hidden;
+    }
+    h1, h2, h3, h4, .syne { font-family: 'Syne', sans-serif; letter-spacing: -0.03em; }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 10;
+    }
+    .sidebar-logo {
+      padding: 22px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .sidebar-logo span {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text-main);
+    }
+    .nav-section {
+      padding: 20px 12px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.2s ease, color 0.2s ease;
+      margin: 2px 0;
+      text-decoration: none;
+      user-select: none;
+    }
+    .nav-item:hover { background: var(--primary-dim); color: var(--text-main); }
+    .nav-item.active { background: var(--primary-dim); color: var(--primary); border: 1px solid rgba(0,200,150,0.15); }
+    .nav-item .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+    .nav-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    /* ── Main area ── */
+    #main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #topbar {
+      height: 64px;
+      background: rgba(11,22,40,0.9);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      flex-shrink: 0;
+      backdrop-filter: blur(12px);
+    }
+    #content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+    }
+
+    /* ── Cards / glass ── */
+    .glass-card {
+      background: rgba(15, 30, 54, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .stat-card {
+      padding: 22px 24px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .stat-card:hover {
+      border-color: rgba(0,200,150,0.28);
+      box-shadow: 0 0 30px rgba(0,200,150,0.06);
+    }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background: var(--primary);
+      color: #060A13;
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), box-shadow 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,200,150,0.3); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-ghost:hover { border-color: var(--primary); color: var(--text-main); background: var(--primary-dim); }
+    .btn-ghost:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .btn-sm { padding: 6px 14px; border-radius: 8px; font-size: 12px; }
+    .btn-md { padding: 10px 20px; border-radius: 10px; font-size: 14px; }
+    .btn-lg { padding: 13px 28px; border-radius: 12px; font-size: 15px; }
+
+    /* ── Form inputs ── */
+    .form-input {
+      background: rgba(6,10,19,0.7);
+      border: 1px solid rgba(0,200,150,0.18);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 15px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input::placeholder { color: var(--text-muted); }
+    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,200,150,0.1); }
+
+    .radio-toggle {
+      display: flex;
+      background: rgba(6,10,19,0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .radio-toggle label {
+      flex: 1;
+      text-align: center;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Syne', sans-serif;
+      color: var(--text-muted);
+      transition: background 0.2s, color 0.2s;
+      user-select: none;
+    }
+    .radio-toggle input[type=radio] { display: none; }
+    .radio-toggle input[type=radio]:checked + label { background: var(--primary); color: #060A13; }
+
+    /* ── Status badges ── */
+    .badge {
+      padding: 3px 11px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+      letter-spacing: 0.04em;
+    }
+    .badge-pending     { background: rgba(255,184,0,0.15);   color: #FFB800; border: 1px solid rgba(255,184,0,0.2); }
+    .badge-sent        { background: rgba(59,130,246,0.15);  color: #60A5FA; border: 1px solid rgba(59,130,246,0.2); }
+    .badge-acknowledged{ background: rgba(147,51,234,0.15); color: #C084FC; border: 1px solid rgba(147,51,234,0.2); }
+    .badge-completed   { background: rgba(0,200,150,0.15);   color: #00C896; border: 1px solid rgba(0,200,150,0.2); }
+    .badge-failed      { background: rgba(255,59,92,0.15);   color: #FF3B5C; border: 1px solid rgba(255,59,92,0.2); }
+
+    /* ── Risk badges ── */
+    .risk-critical { background: rgba(255,59,92,0.12); color: #FF3B5C; border: 1px solid rgba(255,59,92,0.2); }
+    .risk-high     { background: rgba(255,107,53,0.12); color: #FF6B35; border: 1px solid rgba(255,107,53,0.2); }
+    .risk-medium   { background: rgba(255,184,0,0.12); color: #FFB800; border: 1px solid rgba(255,184,0,0.2); }
+    .risk-low      { background: rgba(0,200,150,0.12); color: #00C896; border: 1px solid rgba(0,200,150,0.2); }
+
+    /* ── Filter tabs ── */
+    .filter-tab {
+      padding: 7px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Syne', sans-serif;
+      color: var(--text-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .filter-tab:hover { color: var(--text-main); border-color: var(--border); }
+    .filter-tab.active { background: var(--primary-dim); color: var(--primary); border-color: rgba(0,200,150,0.2); }
+    .filter-tab:focus-visible { outline: 2px solid var(--primary); }
+
+    /* ── Broker card ── */
+    .broker-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15,30,54,0.5);
+      transition: border-color 0.2s, box-shadow 0.2s;
+      cursor: default;
+    }
+    .broker-card.found {
+      border-color: rgba(255,59,92,0.3);
+      background: rgba(255,59,92,0.04);
+    }
+    .broker-card.found:hover {
+      border-color: rgba(255,59,92,0.5);
+      box-shadow: 0 0 20px rgba(255,59,92,0.06);
+    }
+    .broker-card.not-found { opacity: 0.45; }
+
+    /* ── Lang toggle ── */
+    #langToggle {
+      background: rgba(0,200,150,0.1);
+      border: 1px solid rgba(0,200,150,0.25);
+      color: var(--primary);
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: background 0.2s;
+    }
+    #langToggle:hover { background: rgba(0,200,150,0.2); }
+
+    /* ── Shield pulse ── */
+    @keyframes shield-pulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(0,200,150,0.4)); }
+      50%       { filter: drop-shadow(0 0 20px rgba(0,200,150,0.8)); }
+    }
+    .shield-glow { animation: shield-pulse 3s ease-in-out infinite; }
+
+    /* ── Modal ── */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6,10,19,0.8);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      display: none;
+    }
+    #modal-overlay.show { display: flex; }
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-body {
+      overflow-y: auto;
+      flex: 1;
+      padding: 24px;
+    }
+    .modal-template {
+      background: rgba(6,10,19,0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-family: monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 200;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: rgba(0,200,150,0.15); border: 1px solid rgba(0,200,150,0.3); color: #00C896; }
+    #toast.error   { background: rgba(255,59,92,0.15);  border: 1px solid rgba(255,59,92,0.3);  color: #FF3B5C; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,200,150,0.25); border-radius: 3px; }
+
+    /* ── Divider ── */
+    .section-divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+    /* ── Table ── */
+    .req-table { width: 100%; border-collapse: collapse; }
+    .req-table th {
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .req-table td {
+      padding: 13px 14px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(0,200,150,0.05);
+      vertical-align: middle;
+    }
+    .req-table tr:last-child td { border-bottom: none; }
+    .req-table tr:hover td { background: rgba(0,200,150,0.02); }
+
+    /* ── Gauge ── */
+    #gaugeArc {
+      transition: stroke-dashoffset 1s ease, stroke 1s ease;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-muted);
+    }
+    .empty-state h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════ SIDEBAR ════ -->
+<aside id="sidebar">
+  <a href="/" class="sidebar-logo">
+    <svg class="shield-glow" width="26" height="30" viewBox="0 0 32 36" fill="none">
+      <path d="M16 2L3 8V18C3 25.18 8.6 31.9 16 34C23.4 31.9 29 25.18 29 18V8L16 2Z" fill="rgba(0,200,150,0.15)" stroke="#00C896" stroke-width="1.5"/>
+      <path d="M11 17.5L14.5 21L21 14" stroke="#00C896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>RASELL</span>
+  </a>
+
+  <div style="flex: 1; padding: 12px 8px;">
+    <div class="nav-section" data-th="เมนูหลัก" data-en="MAIN">เมนูหลัก</div>
+
+    <div class="nav-item active" onclick="showSection('dashboard')" id="nav-dashboard">
+      <svg class="nav-icon" viewBox="0 0 18 18" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="1" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/></svg>
+      <span data-th="แดชบอร์ด" data-en="Dashboard">แดชบอร์ด</span>
+    </div>
+
+    <div class="nav-item" onclick="showSection('check')" id="nav-check">
+      <svg class="nav-icon" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M13 13L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span data-th="ตรวจสอบข้อมูล" data-en="Check Data">ตรวจสอบข้อมูล</span>
+    </div>
+
+    <div class="nav-item" onclick="showSection('requests')" id="nav-requests">
+      <svg class="nav-icon" viewBox="0 0 18 18" fill="none"><path d="M2 4h14M2 9h10M2 14h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span data-th="คำขอลบข้อมูล" data-en="Removal Requests">คำขอลบข้อมูล</span>
+      <span id="pendingBadge" style="margin-left:auto;background:rgba(255,184,0,0.2);color:#FFB800;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:none;"></span>
+    </div>
+
+    <div class="nav-section" style="margin-top: 12px;" data-th="บัญชี" data-en="ACCOUNT">บัญชี</div>
+
+    <div class="nav-item" onclick="showSection('settings')" id="nav-settings">
+      <svg class="nav-icon" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M9 1v2M9 15v2M1 9h2M15 9h2M3.22 3.22l1.42 1.42M13.36 13.36l1.42 1.42M3.22 14.78l1.42-1.42M13.36 4.64l1.42-1.42" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span data-th="ตั้งค่า" data-en="Settings">ตั้งค่า</span>
+    </div>
+
+    <div class="nav-item" onclick="doLogout()" style="margin-top: 4px;">
+      <svg class="nav-icon" viewBox="0 0 18 18" fill="none"><path d="M7 16H3a1 1 0 01-1-1V3a1 1 0 011-1h4M12 13l4-4-4-4M16 9H7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-th="ออกจากระบบ" data-en="Logout">ออกจากระบบ</span>
+    </div>
+  </div>
+
+  <!-- User at bottom -->
+  <div style="padding: 16px 12px; border-top: 1px solid var(--border);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--primary-dim); border: 1px solid rgba(0,200,150,0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="#00C896" stroke-width="1.3"/><path d="M2 14c0-3.31 2.69-6 6-6s6 2.69 6 6" stroke="#00C896" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </div>
+      <div style="min-width: 0;">
+        <div id="sidebarName" style="font-size: 13px; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+        <div id="sidebarEmail" style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ════ MAIN ════ -->
+<div id="main">
+
+  <!-- Top bar -->
+  <div id="topbar">
+    <h1 id="pageTitle" class="syne" style="font-size: 18px; font-weight: 700;" data-th="แดชบอร์ด" data-en="Dashboard">แดชบอร์ด</h1>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <button id="langToggle" onclick="toggleLang()">EN</button>
+    </div>
+  </div>
+
+  <!-- Scrollable content -->
+  <div id="content">
+
+    <!-- ══════ SECTION: DASHBOARD OVERVIEW ══════ -->
+    <div id="section-dashboard">
+
+      <!-- Stats row -->
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px;">
+
+        <div class="glass-card stat-card">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em;" data-th="คะแนนความเสี่ยง" data-en="Risk Score">คะแนนความเสี่ยง</div>
+          <div id="statRisk" style="font-family:'Syne',sans-serif; font-size: 32px; font-weight: 800; color: var(--text-muted); line-height: 1;">—</div>
+          <div id="statRiskLabel" style="font-size: 12px; margin-top: 4px; color: var(--text-muted);"></div>
+        </div>
+
+        <div class="glass-card stat-card">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em;" data-th="พบในแหล่งข้อมูล" data-en="Brokers Found">พบในแหล่งข้อมูล</div>
+          <div id="statFound" style="font-family:'Syne',sans-serif; font-size: 32px; font-weight: 800; color: #FF6B35; line-height: 1;">—</div>
+          <div style="font-size: 12px; margin-top: 4px; color: var(--text-muted);" data-th="รายการที่ตรวจพบ" data-en="detections">รายการที่ตรวจพบ</div>
+        </div>
+
+        <div class="glass-card stat-card">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em;" data-th="คำขอที่ส่งแล้ว" data-en="Requests Sent">คำขอที่ส่งแล้ว</div>
+          <div id="statSent" style="font-family:'Syne',sans-serif; font-size: 32px; font-weight: 800; color: #60A5FA; line-height: 1;">0</div>
+          <div style="font-size: 12px; margin-top: 4px; color: var(--text-muted);" data-th="อีเมลที่ส่งออก" data-en="emails dispatched">อีเมลที่ส่งออก</div>
+        </div>
+
+        <div class="glass-card stat-card">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em;" data-th="เสร็จสิ้นแล้ว" data-en="Completed">เสร็จสิ้นแล้ว</div>
+          <div id="statCompleted" style="font-family:'Syne',sans-serif; font-size: 32px; font-weight: 800; color: #00C896; line-height: 1;">0</div>
+          <div style="font-size: 12px; margin-top: 4px; color: var(--text-muted);" data-th="ลบข้อมูลสำเร็จ" data-en="successful removals">ลบข้อมูลสำเร็จ</div>
+        </div>
+
+      </div>
+
+      <!-- Quick actions -->
+      <div class="glass-card" style="padding: 24px; margin-bottom: 24px;">
+        <h3 class="syne" style="font-size: 16px; font-weight: 700; margin-bottom: 16px;" data-th="เริ่มต้นใช้งาน" data-en="Quick Actions">เริ่มต้นใช้งาน</h3>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn-primary btn-md" onclick="showSection('check')">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11L15 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-th="ตรวจสอบข้อมูล" data-en="Run New Check">ตรวจสอบข้อมูล</span>
+          </button>
+          <button class="btn-ghost btn-md" onclick="showSection('requests')">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12M2 8h8M2 13h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span data-th="ดูคำขอทั้งหมด" data-en="View All Requests">ดูคำขอทั้งหมด</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent requests preview -->
+      <div class="glass-card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
+          <h3 class="syne" style="font-size: 16px; font-weight: 700;" data-th="คำขอล่าสุด" data-en="Recent Requests">คำขอล่าสุด</h3>
+          <button class="btn-ghost btn-sm" onclick="showSection('requests')" data-th="ดูทั้งหมด" data-en="View All">ดูทั้งหมด</button>
+        </div>
+        <div id="recentRequests" style="padding: 8px 0;">
+          <div class="empty-state">
+            <p data-th="ยังไม่มีคำขอ ตรวจสอบข้อมูลของคุณเพื่อเริ่มต้น" data-en="No requests yet. Run a check to get started.">ยังไม่มีคำขอ ตรวจสอบข้อมูลของคุณเพื่อเริ่มต้น</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════ SECTION: CHECK ══════ -->
+    <div id="section-check" style="display: none;">
+
+      <!-- Check form -->
+      <div class="glass-card" style="padding: 28px; margin-bottom: 24px;">
+        <h3 class="syne" style="font-size: 18px; font-weight: 700; margin-bottom: 6px;" data-th="ตรวจสอบการรั่วไหลของข้อมูล" data-en="Exposure Check">ตรวจสอบการรั่วไหลของข้อมูล</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;" data-th="ป้อนอีเมลหรือเบอร์โทรเพื่อตรวจสอบว่าข้อมูลของคุณปรากฏในแหล่งข้อมูลไทยใดบ้าง" data-en="Enter your email or phone to check which Thai data brokers hold your information.">ป้อนอีเมลหรือเบอร์โทรเพื่อตรวจสอบว่าข้อมูลของคุณปรากฏในแหล่งข้อมูลไทยใดบ้าง</p>
+
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+          <div class="radio-toggle" id="checkTypeToggle" style="flex-shrink: 0;">
+            <input type="radio" name="dashCheckType" id="dashTypeEmail" value="email" checked />
+            <label for="dashTypeEmail" data-th="อีเมล" data-en="Email">อีเมล</label>
+            <input type="radio" name="dashCheckType" id="dashTypePhone" value="phone" />
+            <label for="dashTypePhone" data-th="เบอร์โทร" data-en="Phone">เบอร์โทร</label>
+          </div>
+          <div style="flex: 1; min-width: 200px;">
+            <input id="dashCheckInput" class="form-input" style="width: 100%;" type="text"
+              placeholder="กรอกอีเมลของคุณ..."
+              data-th-placeholder="กรอกอีเมลของคุณ..."
+              data-en-placeholder="Enter your email address..." />
+          </div>
+          <button class="btn-primary btn-md" id="runCheckBtn" onclick="runCheck()">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11L15 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-th="ตรวจสอบ" data-en="Run Check">ตรวจสอบ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="checkResults" style="display: none;">
+
+        <!-- Risk gauge + summary -->
+        <div class="glass-card" style="padding: 28px; margin-bottom: 24px;">
+          <div style="display: flex; gap: 40px; align-items: center; flex-wrap: wrap;">
+
+            <!-- Gauge -->
+            <div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0;">
+              <svg viewBox="0 0 120 120" width="200" height="200">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
+                <circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke="#00C896" stroke-width="10"
+                  stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"
+                  transform="rotate(-90 60 60)" style="transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1), stroke 0.6s ease;"/>
+                <text x="60" y="57" text-anchor="middle" font-family="Syne,sans-serif" font-size="24" font-weight="800" fill="#E8F0FE" id="gaugeScore">—</text>
+                <text x="60" y="73" text-anchor="middle" font-family="Sarabun,sans-serif" font-size="9" fill="#7A90B0" id="gaugeLabel">—</text>
+              </svg>
+              <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;" data-th="คะแนนความเสี่ยง" data-en="Risk Score">คะแนนความเสี่ยง</div>
+            </div>
+
+            <!-- Summary -->
+            <div style="flex: 1; min-width: 200px;">
+              <div id="riskLabelBlock" style="margin-bottom: 12px;">
+                <span id="riskLabelBadge" class="badge" style="font-size: 14px; padding: 5px 16px;"></span>
+              </div>
+              <div id="foundSummary" style="font-size: 28px; font-family:'Syne',sans-serif; font-weight: 800; margin-bottom: 8px;"></div>
+              <p id="foundDetail" style="color: var(--text-muted); font-size: 14px; line-height: 1.6; margin-bottom: 20px;"></p>
+
+              <div id="resultActions" style="display: none; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-primary btn-md" onclick="selectAllFound()">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7L5 10L12 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-th="เลือกทั้งหมดที่พบ" data-en="Select All Found">เลือกทั้งหมดที่พบ</span>
+                </button>
+                <button class="btn-ghost btn-md" onclick="createRequests()">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2h10v2H2zM2 6h10v2H2zM2 10h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 10.5l2 1.5-2 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-th="สร้างคำขอลบข้อมูล" data-en="Create Removal Requests">สร้างคำขอลบข้อมูล</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Broker grid -->
+        <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+          <h3 class="syne" style="font-size: 16px; font-weight: 700;" data-th="ผลการตรวจสอบแหล่งข้อมูล" data-en="Data Source Results">ผลการตรวจสอบแหล่งข้อมูล</h3>
+          <span id="foundCount" style="font-size: 13px; color: var(--text-muted);"></span>
+        </div>
+        <div id="brokerResultGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;"></div>
+      </div>
+    </div>
+
+    <!-- ══════ SECTION: REQUESTS ══════ -->
+    <div id="section-requests" style="display: none;">
+
+      <!-- Header + send all -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+        <h3 class="syne" style="font-size: 18px; font-weight: 700;" data-th="คำขอลบข้อมูลทั้งหมด" data-en="All Removal Requests">คำขอลบข้อมูลทั้งหมด</h3>
+        <button class="btn-primary btn-md" id="sendAllBtn" onclick="sendAll()" style="display: none;">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 7L13 1L9 13L7 8L1 7Z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>
+          <span data-th="ส่งคำขอที่รอทั้งหมด" data-en="Send All Pending">ส่งคำขอที่รอทั้งหมด</span>
+        </button>
+      </div>
+
+      <!-- Filter tabs -->
+      <div style="display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap;">
+        <button class="filter-tab active" onclick="setRequestFilter('all')" id="filter-all" data-th="ทั้งหมด" data-en="All">ทั้งหมด</button>
+        <button class="filter-tab" onclick="setRequestFilter('pending')" id="filter-pending" data-th="รอดำเนินการ" data-en="Pending">รอดำเนินการ</button>
+        <button class="filter-tab" onclick="setRequestFilter('sent')" id="filter-sent" data-th="ส่งแล้ว" data-en="Sent">ส่งแล้ว</button>
+        <button class="filter-tab" onclick="setRequestFilter('acknowledged')" id="filter-acknowledged" data-th="ได้รับการยืนยัน" data-en="Acknowledged">ได้รับการยืนยัน</button>
+        <button class="filter-tab" onclick="setRequestFilter('completed')" id="filter-completed" data-th="เสร็จสิ้น" data-en="Completed">เสร็จสิ้น</button>
+      </div>
+
+      <!-- Requests table -->
+      <div class="glass-card" style="overflow: hidden;">
+        <div id="requestsList" style="overflow-x: auto;">
+          <!-- populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ SECTION: SETTINGS ══════ -->
+    <div id="section-settings" style="display: none;">
+      <div class="glass-card" style="padding: 28px; max-width: 540px; margin-bottom: 24px;">
+        <h3 class="syne" style="font-size: 18px; font-weight: 700; margin-bottom: 6px;" data-th="ข้อมูลบัญชี" data-en="Account Information">ข้อมูลบัญชี</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;" data-th="ข้อมูลที่ใช้ในการสร้างคำขอลบข้อมูล" data-en="Information used when creating removal requests.">ข้อมูลที่ใช้ในการสร้างคำขอลบข้อมูล</p>
+
+        <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(0,200,150,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 16px;">
+          <div style="display: flex; gap: 12px; font-size: 14px;">
+            <span style="color: var(--text-muted); min-width: 80px;" data-th="ชื่อ" data-en="Name">ชื่อ</span>
+            <span id="settingsName" style="font-weight: 600;"></span>
+          </div>
+          <div style="display: flex; gap: 12px; font-size: 14px;">
+            <span style="color: var(--text-muted); min-width: 80px;" data-th="อีเมล" data-en="Email">อีเมล</span>
+            <span id="settingsEmail" style="font-weight: 600;"></span>
+          </div>
+          <div style="display: flex; gap: 12px; font-size: 14px;">
+            <span style="color: var(--text-muted); min-width: 80px;" data-th="สมัครเมื่อ" data-en="Joined">สมัครเมื่อ</span>
+            <span id="settingsJoined" style="font-weight: 600;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danger zone -->
+      <div class="glass-card" style="padding: 28px; max-width: 540px; border-color: rgba(255,59,92,0.2);">
+        <h3 class="syne" style="font-size: 16px; font-weight: 700; color: #FF3B5C; margin-bottom: 8px;" data-th="ลบบัญชี (PDPA มาตรา 33)" data-en="Delete Account (PDPA Section 33)">ลบบัญชี (PDPA มาตรา 33)</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px; line-height: 1.7;" data-th="ลบข้อมูลส่วนตัวของคุณทั้งหมดออกจากระบบ RASELL อย่างถาวร ตามสิทธิ์การลบข้อมูลภายใต้ พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 มาตรา 33 การดำเนินการนี้ไม่สามารถย้อนกลับได้" data-en="Permanently delete all your personal data from RASELL's systems under the Right to Erasure (PDPA B.E. 2562, Section 33). This action cannot be undone.">ลบข้อมูลส่วนตัวของคุณทั้งหมดออกจากระบบ RASELL อย่างถาวร ตามสิทธิ์การลบข้อมูลภายใต้ พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 มาตรา 33 การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+        <button class="btn-ghost btn-md" onclick="deleteAccount()" style="border-color: rgba(255,59,92,0.3); color: #FF3B5C;" onmouseover="this.style.background='rgba(255,59,92,0.1)'" onmouseout="this.style.background='transparent'" data-th="ลบบัญชีของฉัน" data-en="Delete My Account">ลบบัญชีของฉัน</button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ════ MODAL: Email template ════ -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div style="padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
+      <h3 class="syne" style="font-size: 16px; font-weight: 700;" data-th="เทมเพลตอีเมลคำขอลบข้อมูล" data-en="Removal Request Email Template">เทมเพลตอีเมลคำขอลบข้อมูล</h3>
+      <button onclick="closeModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='#E8F0FE'" onmouseout="this.style.color=''">✕</button>
+    </div>
+    <div class="modal-body">
+      <pre id="modalTemplate" class="modal-template"></pre>
+    </div>
+    <div style="padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
+      <button class="btn-ghost btn-md" onclick="closeModal()" data-th="ปิด" data-en="Close">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TOAST ════ -->
+<div id="toast"></div>
+
+<script>
+const API = 'http://localhost:3001';
+let lang = localStorage.getItem('lang') || 'th';
+let currentUser = null;
+let allRequests = [];
+let requestFilter = 'all';
+let checkResults = null;
+let selectedBrokerIds = new Set();
+
+// ── Auth guard ────────────────────────────────────────────────────────────────
+const token = localStorage.getItem('rasell_token');
+if (!token) window.location.href = '/login.html';
+
+function authHeaders() {
+  return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+}
+
+// ── Language ──────────────────────────────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('lang', l);
+  document.querySelectorAll('[data-th]').forEach(el => {
+    if (el.tagName === 'INPUT') return;
+    el.textContent = l === 'th' ? el.dataset.th : el.dataset.en;
+  });
+  document.querySelectorAll('[data-th-placeholder]').forEach(el => {
+    el.placeholder = l === 'th' ? el.dataset.thPlaceholder : el.dataset.enPlaceholder;
+  });
+  const toggle = document.getElementById('langToggle');
+  if (toggle) toggle.textContent = l === 'th' ? 'EN' : 'TH';
+
+  // Re-render dynamic content
+  if (allRequests.length) renderRequests();
+  if (checkResults) renderCheckResults(checkResults);
+}
+function toggleLang() { setLang(lang === 'th' ? 'en' : 'th'); }
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.className = `show ${type}`;
+  el.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+    ${type === 'success'
+      ? '<path d="M3 8L6 11L13 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'}
+  </svg> ${msg}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3200);
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const sections = ['dashboard','check','requests','settings'];
+const pageTitles = {
+  dashboard: { th: 'แดชบอร์ด', en: 'Dashboard' },
+  check:     { th: 'ตรวจสอบข้อมูล', en: 'Exposure Check' },
+  requests:  { th: 'คำขอลบข้อมูล', en: 'Removal Requests' },
+  settings:  { th: 'ตั้งค่า', en: 'Settings' },
+};
+
+function showSection(name) {
+  sections.forEach(s => {
+    document.getElementById(`section-${s}`).style.display = s === name ? 'block' : 'none';
+    const navEl = document.getElementById(`nav-${s}`);
+    if (navEl) navEl.classList.toggle('active', s === name);
+  });
+  const title = document.getElementById('pageTitle');
+  if (title) {
+    const t = pageTitles[name];
+    title.textContent = lang === 'th' ? t.th : t.en;
+    title.dataset.th = t.th;
+    title.dataset.en = t.en;
+  }
+  if (name === 'requests') loadRequests();
+  if (name === 'settings') loadSettings();
+  if (name === 'dashboard') loadDashboard();
+}
+
+// ── Risk helpers ──────────────────────────────────────────────────────────────
+function getRiskInfo(score) {
+  if (score >= 86) return { label: 'critical', th: 'วิกฤต',     en: 'Critical', color: '#FF3B5C' };
+  if (score >= 71) return { label: 'high',     th: 'สูง',       en: 'High',     color: '#FF6B35' };
+  if (score >= 51) return { label: 'medium',   th: 'ปานกลาง',   en: 'Medium',   color: '#FFB800' };
+  return               { label: 'low',      th: 'ต่ำ',       en: 'Low',      color: '#00C896' };
+}
+function gaugeColor(score) {
+  if (score >= 86) return '#FF3B5C';
+  if (score >= 71) return '#FF6B35';
+  if (score >= 51) return '#FFB800';
+  return '#00C896';
+}
+
+// ── Status helpers ────────────────────────────────────────────────────────────
+const statusLabelsTh = { pending:'รอดำเนินการ', sent:'ส่งแล้ว', acknowledged:'ได้รับการยืนยัน', completed:'เสร็จสิ้น', failed:'ล้มเหลว' };
+const statusLabelsEn = { pending:'Pending', sent:'Sent', acknowledged:'Acknowledged', completed:'Completed', failed:'Failed' };
+function statusLabel(s) { return lang === 'th' ? (statusLabelsTh[s]||s) : (statusLabelsEn[s]||s); }
+function statusClass(s) {
+  return { pending:'badge-pending', sent:'badge-sent', acknowledged:'badge-acknowledged', completed:'badge-completed', failed:'badge-failed' }[s] || '';
+}
+
+// Risk label translations
+const riskLabelsTh = { critical: 'วิกฤต', high: 'สูง', medium: 'ปานกลาง', low: 'ต่ำ' };
+const riskLabelsEn = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
+const riskCatTh = {
+  job_portal:'พอร์ทัลหางาน', ecommerce:'อีคอมเมิร์ซ', marketing_broker:'นายหน้าการตลาด',
+  telecom:'โทรคมนาคม', social_media:'โซเชียลมีเดีย', financial:'การเงิน',
+  data_aggregator:'ผู้รวบรวมข้อมูล', scam_database:'ฐานข้อมูลสแกม', travel:'การท่องเที่ยว', healthcare:'สุขภาพ'
+};
+
+// ── Load user ─────────────────────────────────────────────────────────────────
+async function loadUser() {
+  try {
+    const res = await fetch(`${API}/api/auth/me`, { headers: authHeaders() });
+    if (!res.ok) { doLogout(); return; }
+    currentUser = await res.json();
+    document.getElementById('sidebarName').textContent = currentUser.fullName;
+    document.getElementById('sidebarEmail').textContent = currentUser.email;
+  } catch (_) {}
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  await loadRequests(true);
+  const pending = allRequests.filter(r => r.status === 'pending').length;
+  const sent    = allRequests.filter(r => r.status === 'sent' || r.status === 'acknowledged').length;
+  const done    = allRequests.filter(r => r.status === 'completed').length;
+
+  document.getElementById('statSent').textContent = sent;
+  document.getElementById('statCompleted').textContent = done;
+
+  // Pending badge in sidebar
+  const pb = document.getElementById('pendingBadge');
+  if (pending > 0) { pb.textContent = pending; pb.style.display = 'inline'; }
+  else pb.style.display = 'none';
+
+  // Render recent (top 5)
+  const recent = allRequests.slice(0, 5);
+  const container = document.getElementById('recentRequests');
+  if (!recent.length) {
+    container.innerHTML = `<div class="empty-state"><p data-th="ยังไม่มีคำขอ ตรวจสอบข้อมูลของคุณเพื่อเริ่มต้น" data-en="No requests yet. Run a check to get started.">ยังไม่มีคำขอ ตรวจสอบข้อมูลของคุณเพื่อเริ่มต้น</p></div>`;
+  } else {
+    container.innerHTML = `<table class="req-table" style="min-width:100%">
+      <thead><tr>
+        <th data-th="แหล่งข้อมูล" data-en="Broker">แหล่งข้อมูล</th>
+        <th data-th="สถานะ" data-en="Status">สถานะ</th>
+        <th data-th="วันที่" data-en="Date">วันที่</th>
+      </tr></thead>
+      <tbody>${recent.map(r => `<tr>
+        <td style="font-weight:600">${r.broker_name}</td>
+        <td><span class="badge ${statusClass(r.status)}">${statusLabel(r.status)}</span></td>
+        <td style="color:var(--text-muted);font-size:13px">${r.created_at ? r.created_at.slice(0,10) : '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    applyLangToEl(container);
+  }
+}
+
+// ── Run check ─────────────────────────────────────────────────────────────────
+async function runCheck() {
+  const input = document.getElementById('dashCheckInput').value.trim();
+  const type  = document.querySelector('input[name=dashCheckType]:checked').value;
+  if (!input) { document.getElementById('dashCheckInput').focus(); return; }
+
+  const btn = document.getElementById('runCheckBtn');
+  btn.disabled = true;
+  const origText = btn.querySelector('span').textContent;
+  btn.querySelector('span').textContent = lang === 'th' ? 'กำลังตรวจสอบ...' : 'Checking...';
+
+  try {
+    const res = await fetch(`${API}/api/check`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ input, type }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    checkResults = data;
+    checkResults._input = input;
+    checkResults._type  = type;
+    renderCheckResults(data);
+    document.getElementById('checkResults').style.display = 'block';
+
+    // Update stat cards
+    const ri = getRiskInfo(data.riskScore);
+    document.getElementById('statRisk').textContent = data.riskScore;
+    document.getElementById('statRisk').style.color = ri.color;
+    document.getElementById('statRiskLabel').textContent = lang === 'th' ? ri.th : ri.en;
+    document.getElementById('statRiskLabel').style.color = ri.color;
+    document.getElementById('statFound').textContent = data.found.length;
+  } catch (err) {
+    showToast(lang === 'th' ? `เกิดข้อผิดพลาด: ${err.message}` : `Error: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.querySelector('span').textContent = origText;
+  }
+}
+
+function renderCheckResults(data) {
+  const { riskScore, found, notFound } = data;
+  const ri = getRiskInfo(riskScore);
+
+  // Gauge
+  const dashOffset = 314 - (riskScore / 100 * 314);
+  const arc = document.getElementById('gaugeArc');
+  if (arc) {
+    arc.setAttribute('stroke-dashoffset', dashOffset);
+    arc.setAttribute('stroke', gaugeColor(riskScore));
+  }
+  const gs = document.getElementById('gaugeScore');
+  if (gs) gs.textContent = riskScore;
+  const gl = document.getElementById('gaugeLabel');
+  if (gl) { gl.textContent = lang === 'th' ? ri.th : ri.en; gl.setAttribute('fill', ri.color); }
+
+  // Risk badge
+  const badge = document.getElementById('riskLabelBadge');
+  if (badge) {
+    badge.textContent = lang === 'th' ? ri.th : ri.en;
+    badge.className = `badge risk-${ri.label}`;
+    badge.style.fontSize = '14px';
+    badge.style.padding = '5px 16px';
+  }
+
+  // Summary
+  const summary = document.getElementById('foundSummary');
+  if (summary) {
+    if (lang === 'th') {
+      summary.innerHTML = `พบข้อมูลใน <span style="color:${ri.color}">${found.length}</span> แหล่ง`;
+    } else {
+      summary.innerHTML = `Found on <span style="color:${ri.color}">${found.length}</span> broker${found.length !== 1 ? 's' : ''}`;
+    }
+  }
+  const detail = document.getElementById('foundDetail');
+  if (detail) {
+    if (lang === 'th') {
+      detail.textContent = `ไม่พบข้อมูลใน ${notFound.length} แหล่ง — คะแนนความเสี่ยงรวม: ${riskScore}/100`;
+    } else {
+      detail.textContent = `Not found on ${notFound.length} sources — Overall risk score: ${riskScore}/100`;
+    }
+  }
+
+  // Show result actions
+  const ra = document.getElementById('resultActions');
+  if (ra && found.length > 0) ra.style.display = 'flex';
+
+  // Found count label
+  const fc = document.getElementById('foundCount');
+  if (fc) {
+    fc.textContent = lang === 'th'
+      ? `พบ ${found.length} รายการ / ไม่พบ ${notFound.length} รายการ`
+      : `${found.length} found / ${notFound.length} not found`;
+  }
+
+  // Broker grid
+  const grid = document.getElementById('brokerResultGrid');
+  if (!grid) return;
+
+  selectedBrokerIds = new Set();
+
+  const allBrokers = [
+    ...found.map(b => ({...b, _found: true})),
+    ...notFound.map(b => ({...b, _found: false})),
+  ];
+
+  grid.innerHTML = allBrokers.map(b => {
+    const catLabel = lang === 'th' ? (b.categoryTh || riskCatTh[b.category] || b.category) : b.category.replace(/_/g,' ');
+    const riskLbl  = lang === 'th' ? (riskLabelsTh[b.risk]||b.risk) : (riskLabelsEn[b.risk]||b.risk);
+    return `<div class="broker-card ${b._found ? 'found' : 'not-found'}">
+      <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;">
+        ${b._found ? `<input type="checkbox" id="cb-${b.id}" onchange="toggleBroker(${b.id})"
+          style="width:16px;height:16px;flex-shrink:0;margin-top:2px;accent-color:#FF3B5C;cursor:pointer;" />` : ''}
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:700;color:var(--text-main);line-height:1.3;margin-bottom:3px;">${b.name}</div>
+          <div style="font-size:11px;color:var(--text-muted);">${catLabel}</div>
+        </div>
+        ${b.knownBreach ? `<div title="${lang==='th'?'เคยมีการละเมิดข้อมูล':'Known Breach'}" style="width:7px;height:7px;border-radius:50%;background:#FF3B5C;box-shadow:0 0 5px #FF3B5C;flex-shrink:0;margin-top:3px;"></div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span class="badge risk-${b.risk}" style="font-size:10px;">${riskLbl}</span>
+        ${b._found ? `<span style="font-size:11px;color:#FF3B5C;font-weight:700;" data-th="⚠ พบข้อมูล" data-en="⚠ FOUND">⚠ พบข้อมูล</span>` : `<span style="font-size:11px;color:var(--text-muted);" data-th="✓ ปลอดภัย" data-en="✓ Clear">✓ ปลอดภัย</span>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleBroker(id) {
+  if (selectedBrokerIds.has(id)) selectedBrokerIds.delete(id);
+  else selectedBrokerIds.add(id);
+}
+
+function selectAllFound() {
+  if (!checkResults) return;
+  checkResults.found.forEach(b => {
+    selectedBrokerIds.add(b.id);
+    const cb = document.getElementById(`cb-${b.id}`);
+    if (cb) cb.checked = true;
+  });
+}
+
+async function createRequests() {
+  if (selectedBrokerIds.size === 0) {
+    showToast(lang === 'th' ? 'กรุณาเลือกแหล่งข้อมูลอย่างน้อย 1 รายการ' : 'Please select at least one broker.', 'error');
+    return;
+  }
+  if (!currentUser) return;
+
+  try {
+    const res = await fetch(`${API}/api/requests/create`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        brokerIds: [...selectedBrokerIds],
+        userName: currentUser.fullName,
+        userEmail: currentUser.email,
+        userPhone: '',
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast(lang === 'th' ? `สร้างคำขอ ${data.count} รายการสำเร็จ` : `Created ${data.count} removal request(s) successfully.`);
+    selectedBrokerIds.clear();
+    loadDashboard();
+  } catch (err) {
+    showToast(lang === 'th' ? `เกิดข้อผิดพลาด: ${err.message}` : `Error: ${err.message}`, 'error');
+  }
+}
+
+// ── Requests ──────────────────────────────────────────────────────────────────
+async function loadRequests(silent = false) {
+  try {
+    const res = await fetch(`${API}/api/requests`, { headers: authHeaders() });
+    if (!res.ok) throw new Error('Failed to load');
+    allRequests = await res.json();
+    if (!silent) renderRequests();
+
+    // Show/hide send-all button
+    const pending = allRequests.filter(r => r.status === 'pending');
+    const btn = document.getElementById('sendAllBtn');
+    if (btn) btn.style.display = pending.length > 0 ? 'inline-flex' : 'none';
+
+    // Update sidebar badge
+    const pb = document.getElementById('pendingBadge');
+    if (pb) { pb.textContent = pending.length; pb.style.display = pending.length > 0 ? 'inline' : 'none'; }
+  } catch (_) {}
+}
+
+function setRequestFilter(f) {
+  requestFilter = f;
+  document.querySelectorAll('.filter-tab').forEach(el => {
+    el.classList.toggle('active', el.id === `filter-${f}`);
+  });
+  renderRequests();
+}
+
+function renderRequests() {
+  const filtered = requestFilter === 'all'
+    ? allRequests
+    : allRequests.filter(r => r.status === requestFilter);
+
+  const container = document.getElementById('requestsList');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">
+      <div style="width:48px;height:48px;border-radius:12px;background:var(--primary-dim);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 12h6M12 9v6" stroke="#00C896" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="#00C896" stroke-width="1.5"/></svg>
+      </div>
+      <h3 data-th="ยังไม่มีคำขอในหมวดนี้" data-en="No requests in this category">ยังไม่มีคำขอในหมวดนี้</h3>
+      <p style="font-size:14px;" data-th="ตรวจสอบข้อมูลเพื่อสร้างคำขอลบข้อมูลใหม่" data-en="Run a check to create new removal requests.">ตรวจสอบข้อมูลเพื่อสร้างคำขอลบข้อมูลใหม่</p>
+    </div>`;
+    applyLangToEl(container);
+    return;
+  }
+
+  container.innerHTML = `<table class="req-table" style="min-width:600px;">
+    <thead><tr>
+      <th data-th="แหล่งข้อมูล" data-en="Broker">แหล่งข้อมูล</th>
+      <th data-th="สถานะ" data-en="Status">สถานะ</th>
+      <th data-th="วันที่ส่ง" data-en="Sent Date">วันที่ส่ง</th>
+      <th data-th="วันที่สร้าง" data-en="Created">วันที่สร้าง</th>
+      <th data-th="การดำเนินการ" data-en="Actions">การดำเนินการ</th>
+    </tr></thead>
+    <tbody>${filtered.map(r => `
+    <tr>
+      <td><span style="font-weight:700;">${r.broker_name}</span></td>
+      <td><span class="badge ${statusClass(r.status)}">${statusLabel(r.status)}</span></td>
+      <td style="color:var(--text-muted);font-size:13px;">${r.sent_at ? r.sent_at.slice(0,10) : '—'}</td>
+      <td style="color:var(--text-muted);font-size:13px;">${r.created_at ? r.created_at.slice(0,10) : '—'}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${r.status === 'pending' ? `<button class="btn-primary btn-sm" onclick="sendOne(${r.id})" data-th="ส่ง" data-en="Send">ส่ง</button>` : ''}
+          ${r.status === 'sent' ? `<button class="btn-ghost btn-sm" onclick="markStatus(${r.id},'completed')" data-th="เสร็จสิ้น" data-en="Complete">เสร็จสิ้น</button>` : ''}
+          ${r.status === 'sent' ? `<button class="btn-ghost btn-sm" onclick="markStatus(${r.id},'acknowledged')" data-th="ยืนยัน" data-en="Ack">ยืนยัน</button>` : ''}
+          <button class="btn-ghost btn-sm" onclick="viewTemplate(${r.id})" data-th="ดูเทมเพลต" data-en="Template">ดูเทมเพลต</button>
+        </div>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+  applyLangToEl(container);
+}
+
+async function sendOne(id) {
+  try {
+    const res = await fetch(`${API}/api/requests/${id}/send`, { method:'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast(lang === 'th' ? 'ส่งอีเมลสำเร็จแล้ว' : 'Email sent successfully.');
+    if (data.previewUrl) console.log('[RASELL] Email preview:', data.previewUrl);
+    await loadRequests();
+    await loadDashboard();
+  } catch (err) {
+    showToast(lang === 'th' ? `ส่งล้มเหลว: ${err.message}` : `Send failed: ${err.message}`, 'error');
+  }
+}
+
+async function sendAll() {
+  const btn = document.getElementById('sendAllBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${API}/api/requests/send-all`, { method:'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast(lang === 'th' ? `ส่งสำเร็จ ${data.sent} รายการ` : `Sent ${data.sent} request(s) successfully.`);
+    await loadRequests();
+    await loadDashboard();
+  } catch (err) {
+    showToast(lang === 'th' ? `เกิดข้อผิดพลาด: ${err.message}` : `Error: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function markStatus(id, status) {
+  try {
+    const res = await fetch(`${API}/api/requests/${id}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) throw new Error('Failed');
+    showToast(lang === 'th' ? 'อัปเดตสถานะสำเร็จ' : 'Status updated.');
+    await loadRequests();
+    await loadDashboard();
+  } catch (err) {
+    showToast(lang === 'th' ? 'อัปเดตล้มเหลว' : 'Update failed.', 'error');
+  }
+}
+
+function viewTemplate(id) {
+  const req = allRequests.find(r => r.id === id);
+  if (!req) return;
+  document.getElementById('modalTemplate').textContent = req.email_template || '(No template)';
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('show');
+  }
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function loadSettings() {
+  if (!currentUser) return;
+  const n = document.getElementById('settingsName');
+  const e = document.getElementById('settingsEmail');
+  const j = document.getElementById('settingsJoined');
+  if (n) n.textContent = currentUser.fullName;
+  if (e) e.textContent = currentUser.email;
+  if (j) j.textContent = currentUser.createdAt ? currentUser.createdAt.slice(0,10) : '—';
+}
+
+async function deleteAccount() {
+  const msg = lang === 'th'
+    ? 'คุณแน่ใจหรือไม่ว่าต้องการลบบัญชีและข้อมูลทั้งหมด? การดำเนินการนี้ไม่สามารถย้อนกลับได้'
+    : 'Are you sure you want to permanently delete your account and all data? This cannot be undone.';
+  if (!confirm(msg)) return;
+  try {
+    const res = await fetch(`${API}/api/account`, { method:'DELETE', headers: authHeaders() });
+    if (!res.ok) throw new Error('Failed');
+    localStorage.removeItem('rasell_token');
+    localStorage.removeItem('rasell_user');
+    window.location.href = '/';
+  } catch (err) {
+    showToast(lang === 'th' ? 'ลบบัญชีล้มเหลว' : 'Failed to delete account.', 'error');
+  }
+}
+
+// ── Logout ────────────────────────────────────────────────────────────────────
+function doLogout() {
+  localStorage.removeItem('rasell_token');
+  localStorage.removeItem('rasell_user');
+  window.location.href = '/login.html';
+}
+
+// ── Apply lang helper ─────────────────────────────────────────────────────────
+function applyLangToEl(el) {
+  el.querySelectorAll('[data-th]').forEach(node => {
+    if (node.tagName === 'INPUT') return;
+    node.textContent = lang === 'th' ? node.dataset.th : node.dataset.en;
+  });
+}
+
+// ── Enter key support for check ───────────────────────────────────────────────
+document.getElementById('dashCheckInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') runCheck();
+});
+
+// Update check placeholder on type change
+document.querySelectorAll('input[name=dashCheckType]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const inp = document.getElementById('dashCheckInput');
+    const isPhone = radio.value === 'phone';
+    if (lang === 'th') {
+      inp.placeholder = isPhone ? 'กรอกเบอร์โทรศัพท์ของคุณ...' : 'กรอกอีเมลของคุณ...';
+    } else {
+      inp.placeholder = isPhone ? 'Enter your phone number...' : 'Enter your email address...';
+    }
+  });
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+(async () => {
+  await loadUser();
+  setLang(lang);
+  await loadDashboard();
+
+  // Handle query params from landing page
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('checkInput')) {
+    showSection('check');
+    document.getElementById('dashCheckInput').value = params.get('checkInput');
+    const t = params.get('checkType') || 'email';
+    const radio = document.getElementById(t === 'phone' ? 'dashTypePhone' : 'dashTypeEmail');
+    if (radio) radio.checked = true;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RASELL — เข้าสู่ระบบ / สมัครสมาชิก</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base:    #060A13;
+      --bg-surface: #0B1628;
+      --bg-card:    #0F1E36;
+      --primary:    #00C896;
+      --primary-dim:rgba(0,200,150,0.12);
+      --text-main:  #E8F0FE;
+      --text-muted: #7A90B0;
+      --border:     rgba(0,200,150,0.14);
+      --error:      #FF3B5C;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    h1, h2, h3, h4, .font-display { font-family: 'Syne', sans-serif; letter-spacing: -0.03em; }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
+    .glass-card {
+      background: rgba(15, 30, 54, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      backdrop-filter: blur(20px);
+    }
+
+    .form-input {
+      width: 100%;
+      background: rgba(6, 10, 19, 0.7);
+      border: 1px solid rgba(0,200,150,0.18);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 15px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .form-input::placeholder { color: var(--text-muted); }
+    .form-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0,200,150,0.1);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #060A13;
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,200,150,0.35);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    .error-msg {
+      background: rgba(255,59,92,0.1);
+      border: 1px solid rgba(255,59,92,0.25);
+      color: var(--error);
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    .success-msg {
+      background: rgba(0,200,150,0.1);
+      border: 1px solid rgba(0,200,150,0.25);
+      color: var(--primary);
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+    }
+    .success-msg.show { display: block; }
+
+    .checkbox-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .checkbox-wrap input[type=checkbox] {
+      width: 18px; height: 18px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    #langToggle {
+      background: rgba(0,200,150,0.1);
+      border: 1px solid rgba(0,200,150,0.25);
+      color: var(--primary);
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: background 0.2s ease;
+    }
+    #langToggle:hover { background: rgba(0,200,150,0.2); }
+
+    @keyframes shield-pulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(0,200,150,0.4)); }
+      50%       { filter: drop-shadow(0 0 20px rgba(0,200,150,0.8)); }
+    }
+    .shield-glow { animation: shield-pulse 3s ease-in-out infinite; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,200,150,0.3); border-radius: 3px; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .divider-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Orbs -->
+<div class="orb" style="width:500px;height:500px;background:radial-gradient(circle,#00C896,transparent 70%);opacity:0.09;top:-150px;left:-150px;"></div>
+<div class="orb" style="width:350px;height:350px;background:radial-gradient(circle,#FF9F1C,transparent 70%);opacity:0.07;bottom:-100px;right:-80px;"></div>
+
+<!-- Navbar -->
+<nav style="position: relative; z-index: 10; padding: 0 24px;">
+  <div style="max-width: 480px; margin: 0 auto; display: flex; align-items: center; height: 64px; justify-content: space-between;">
+    <a href="/" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
+      <svg class="shield-glow" width="26" height="30" viewBox="0 0 32 36" fill="none">
+        <path d="M16 2L3 8V18C3 25.18 8.6 31.9 16 34C23.4 31.9 29 25.18 29 18V8L16 2Z" fill="rgba(0,200,150,0.15)" stroke="#00C896" stroke-width="1.5"/>
+        <path d="M11 17.5L14.5 21L21 14" stroke="#00C896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:17px;color:var(--text-main);">RASELL</span>
+    </a>
+    <button id="langToggle" onclick="toggleLang()">EN</button>
+  </div>
+</nav>
+
+<!-- Main content -->
+<main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative; z-index: 1;">
+  <div class="glass-card fade-in" style="width: 100%; max-width: 460px; overflow: hidden;">
+
+    <!-- Tab switcher -->
+    <div style="display: flex; border-bottom: 1px solid var(--border);">
+      <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')" data-th="เข้าสู่ระบบ" data-en="Login">เข้าสู่ระบบ</button>
+      <button class="tab-btn" id="tabRegister" onclick="switchTab('register')" data-th="สมัครสมาชิก" data-en="Register">สมัครสมาชิก</button>
+    </div>
+
+    <div style="padding: 36px 36px 32px;">
+
+      <!-- LOGIN FORM -->
+      <div id="formLogin">
+        <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 6px;" data-th="ยินดีต้อนรับกลับ" data-en="Welcome Back">ยินดีต้อนรับกลับ</h2>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 28px;" data-th="เข้าสู่ระบบเพื่อจัดการการปกป้องข้อมูลของคุณ" data-en="Sign in to manage your privacy protection">เข้าสู่ระบบเพื่อจัดการการปกป้องข้อมูลของคุณ</p>
+
+        <div id="loginError" class="error-msg"></div>
+
+        <div style="margin-bottom: 18px;">
+          <label class="form-label" for="loginEmail" data-th="อีเมล" data-en="EMAIL">อีเมล</label>
+          <input id="loginEmail" class="form-input" type="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+
+        <div style="margin-bottom: 6px;">
+          <label class="form-label" for="loginPassword" data-th="รหัสผ่าน" data-en="PASSWORD">รหัสผ่าน</label>
+          <input id="loginPassword" class="form-input" type="password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+
+        <div style="text-align: right; margin-bottom: 24px;">
+          <a href="#" style="font-size: 13px; color: var(--text-muted); text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#00C896'" onmouseout="this.style.color=''" data-th="ลืมรหัสผ่าน?" data-en="Forgot password?">ลืมรหัสผ่าน?</a>
+        </div>
+
+        <button class="btn-primary" id="loginBtn" onclick="doLogin()" data-th="เข้าสู่ระบบ" data-en="Sign In">เข้าสู่ระบบ</button>
+
+        <div class="divider">
+          <div class="divider-line"></div>
+          <span class="divider-text" data-th="ยังไม่มีบัญชี?" data-en="Don't have an account?">ยังไม่มีบัญชี?</span>
+          <div class="divider-line"></div>
+        </div>
+        <button onclick="switchTab('register')" style="width:100%;padding:12px;background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:10px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;font-size:14px;transition:border-color 0.2s,color 0.2s;" onmouseover="this.style.borderColor='#00C896';this.style.color='#00C896'" onmouseout="this.style.borderColor='';this.style.color=''" data-th="สร้างบัญชีใหม่" data-en="Create New Account">สร้างบัญชีใหม่</button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="formRegister" style="display: none;">
+        <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 6px;" data-th="สร้างบัญชีฟรี" data-en="Create Free Account">สร้างบัญชีฟรี</h2>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 28px;" data-th="เริ่มปกป้องข้อมูลส่วนตัวของคุณวันนี้" data-en="Start protecting your personal data today">เริ่มปกป้องข้อมูลส่วนตัวของคุณวันนี้</p>
+
+        <div id="registerError" class="error-msg"></div>
+        <div id="registerSuccess" class="success-msg"></div>
+
+        <div style="margin-bottom: 16px;">
+          <label class="form-label" for="regName" data-th="ชื่อ-นามสกุล" data-en="FULL NAME">ชื่อ-นามสกุล</label>
+          <input id="regName" class="form-input" type="text" placeholder="สมชาย ใจดี" autocomplete="name" />
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label class="form-label" for="regEmail" data-th="อีเมล" data-en="EMAIL">อีเมล</label>
+          <input id="regEmail" class="form-input" type="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label class="form-label" for="regPassword" data-th="รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" data-en="PASSWORD (min. 8 characters)">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</label>
+          <input id="regPassword" class="form-input" type="password" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label class="form-label" for="regConfirm" data-th="ยืนยันรหัสผ่าน" data-en="CONFIRM PASSWORD">ยืนยันรหัสผ่าน</label>
+          <input id="regConfirm" class="form-input" type="password" placeholder="••••••••" autocomplete="new-password" />
+        </div>
+
+        <label class="checkbox-wrap" style="margin-bottom: 24px;">
+          <input type="checkbox" id="regConsent" />
+          <span style="font-size: 13px; color: var(--text-muted); line-height: 1.6;" data-th="ข้าพเจ้ายอมรับ นโยบายความเป็นส่วนตัว ของ RASELL และยินยอมให้ประมวลผลข้อมูลส่วนบุคคลภายใต้ พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562" data-en="I agree to RASELL's Privacy Policy and consent to data processing under the Personal Data Protection Act B.E. 2562">ข้าพเจ้ายอมรับ <a href="#" style="color:var(--primary)">นโยบายความเป็นส่วนตัว</a> ของ RASELL และยินยอมให้ประมวลผลข้อมูลส่วนบุคคลภายใต้ พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</span>
+        </label>
+
+        <button class="btn-primary" id="registerBtn" onclick="doRegister()" data-th="สร้างบัญชี" data-en="Create Account">สร้างบัญชี</button>
+
+        <div class="divider">
+          <div class="divider-line"></div>
+          <span class="divider-text" data-th="มีบัญชีแล้ว?" data-en="Already have an account?">มีบัญชีแล้ว?</span>
+          <div class="divider-line"></div>
+        </div>
+        <button onclick="switchTab('login')" style="width:100%;padding:12px;background:transparent;border:1px solid var(--border);color:var(--text-muted);border-radius:10px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;font-size:14px;transition:border-color 0.2s,color 0.2s;" onmouseover="this.style.borderColor='#00C896';this.style.color='#00C896'" onmouseout="this.style.borderColor='';this.style.color=''" data-th="เข้าสู่ระบบ" data-en="Sign In">เข้าสู่ระบบ</button>
+      </div>
+
+    </div>
+
+    <!-- PDPA note -->
+    <div style="padding: 14px 36px; border-top: 1px solid var(--border); background: rgba(0,200,150,0.03);">
+      <p style="font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.6;" data-th="ข้อมูลของคุณได้รับการเข้ารหัสและได้รับการคุ้มครองตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562" data-en="Your data is encrypted and protected under the Personal Data Protection Act B.E. 2562">ข้อมูลของคุณได้รับการเข้ารหัสและได้รับการคุ้มครองตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</p>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const API = 'http://localhost:3001';
+
+// ── Language ─────────────────────────────────────────────────────────────────
+let lang = localStorage.getItem('lang') || 'th';
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('lang', l);
+  document.querySelectorAll('[data-th]').forEach(el => {
+    if (el.tagName === 'INPUT') return;
+    el.textContent = l === 'th' ? el.dataset.th : el.dataset.en;
+  });
+  const toggle = document.getElementById('langToggle');
+  if (toggle) toggle.textContent = l === 'th' ? 'EN' : 'TH';
+}
+function toggleLang() { setLang(lang === 'th' ? 'en' : 'th'); }
+
+// ── Tab switch ───────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('formLogin').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('formRegister').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tabLogin').classList.toggle('active',    tab === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+  clearErrors();
+}
+
+function clearErrors() {
+  ['loginError','registerError','registerSuccess'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('show'); el.textContent = ''; }
+  });
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function showSuccess(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+// ── Login ────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  clearErrors();
+  const email    = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  if (!email || !password) {
+    showError('loginError', lang === 'th' ? 'กรุณากรอกอีเมลและรหัสผ่าน' : 'Please enter your email and password.');
+    return;
+  }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.textContent = lang === 'th' ? 'กำลังเข้าสู่ระบบ...' : 'Signing in...';
+
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    localStorage.setItem('rasell_token', data.token);
+    localStorage.setItem('rasell_user', JSON.stringify(data.user));
+    window.location.href = '/dashboard.html';
+  } catch (err) {
+    showError('loginError', lang === 'th' ? `เกิดข้อผิดพลาด: ${err.message}` : `Error: ${err.message}`);
+    btn.disabled = false;
+    btn.textContent = lang === 'th' ? 'เข้าสู่ระบบ' : 'Sign In';
+  }
+}
+
+// ── Register ─────────────────────────────────────────────────────────────────
+async function doRegister() {
+  clearErrors();
+  const fullName = document.getElementById('regName').value.trim();
+  const email    = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const confirm  = document.getElementById('regConfirm').value;
+  const consent  = document.getElementById('regConsent').checked;
+
+  if (!fullName || !email || !password || !confirm) {
+    showError('registerError', lang === 'th' ? 'กรุณากรอกข้อมูลให้ครบทุกช่อง' : 'Please fill in all fields.');
+    return;
+  }
+  if (password.length < 8) {
+    showError('registerError', lang === 'th' ? 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร' : 'Password must be at least 8 characters.');
+    return;
+  }
+  if (password !== confirm) {
+    showError('registerError', lang === 'th' ? 'รหัสผ่านไม่ตรงกัน' : 'Passwords do not match.');
+    return;
+  }
+  if (!consent) {
+    showError('registerError', lang === 'th' ? 'กรุณายอมรับนโยบายความเป็นส่วนตัวก่อน' : 'Please accept the Privacy Policy to continue.');
+    return;
+  }
+
+  const btn = document.getElementById('registerBtn');
+  btn.disabled = true;
+  btn.textContent = lang === 'th' ? 'กำลังสร้างบัญชี...' : 'Creating account...';
+
+  try {
+    const res = await fetch(`${API}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, fullName }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+    localStorage.setItem('rasell_token', data.token);
+    localStorage.setItem('rasell_user', JSON.stringify(data.user));
+
+    // Check if redirected from landing page check
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('checkInput')) {
+      window.location.href = `/dashboard.html?checkInput=${params.get('checkInput')}&checkType=${params.get('checkType') || 'email'}`;
+    } else {
+      window.location.href = '/dashboard.html';
+    }
+  } catch (err) {
+    showError('registerError', lang === 'th' ? `เกิดข้อผิดพลาด: ${err.message}` : `Error: ${err.message}`);
+    btn.disabled = false;
+    btn.textContent = lang === 'th' ? 'สร้างบัญชี' : 'Create Account';
+  }
+}
+
+// ── Enter key support ────────────────────────────────────────────────────────
+document.addEventListener('keypress', (e) => {
+  if (e.key !== 'Enter') return;
+  const loginVisible = document.getElementById('formLogin').style.display !== 'none';
+  if (loginVisible) doLogin();
+  else doRegister();
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+const params = new URLSearchParams(window.location.search);
+if (params.get('tab') === 'register') switchTab('register');
+
+// If already logged in, redirect
+if (localStorage.getItem('rasell_token')) {
+  window.location.href = '/dashboard.html';
+}
+
+setLang(lang);
+</script>
+</body>
+</html>

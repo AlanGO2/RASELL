@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RASELL — ปกป้องข้อมูลส่วนตัวของคุณ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base:     #060A13;
+      --bg-surface:  #0B1628;
+      --bg-card:     #0F1E36;
+      --primary:     #00C896;
+      --primary-dim: rgba(0,200,150,0.12);
+      --amber:       #FF9F1C;
+      --text-main:   #E8F0FE;
+      --text-muted:  #7A90B0;
+      --border:      rgba(0,200,150,0.14);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Syne', sans-serif;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+
+    /* ── Noise texture overlay ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+
+    /* ── Glassmorphism card ── */
+    .glass-card {
+      background: rgba(15, 30, 54, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(0,200,150,0.28);
+      box-shadow: 0 0 40px rgba(0,200,150,0.07), 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    /* ── Primary button ── */
+    .btn-primary {
+      background: var(--primary);
+      color: #060A13;
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+      letter-spacing: 0.01em;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), box-shadow 0.18s ease, opacity 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 28px rgba(0,200,150,0.35), 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .btn-primary:active { transform: translateY(0) scale(0.98); }
+    .btn-primary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+    /* ── Ghost button ── */
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+    }
+    .btn-ghost:hover {
+      border-color: var(--primary);
+      background: var(--primary-dim);
+      transform: translateY(-1px);
+    }
+    .btn-ghost:active { transform: translateY(0); }
+    .btn-ghost:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+    /* ── Lang toggle ── */
+    #langToggle {
+      background: rgba(0,200,150,0.1);
+      border: 1px solid rgba(0,200,150,0.25);
+      color: var(--primary);
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: background 0.2s ease, transform 0.18s ease;
+    }
+    #langToggle:hover { background: rgba(0,200,150,0.2); transform: scale(1.05); }
+    #langToggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    /* ── Nav link ── */
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s ease;
+      position: relative;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0; right: 0;
+      height: 1px;
+      background: var(--primary);
+      transform: scaleX(0);
+      transition: transform 0.25s ease;
+      transform-origin: left;
+    }
+    .nav-link:hover { color: var(--text-main); }
+    .nav-link:hover::after { transform: scaleX(1); }
+
+    /* ── Gradient orbs ── */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+    .orb-teal {
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, #00C896 0%, transparent 70%);
+      opacity: 0.18;
+      top: -150px; left: -120px;
+    }
+    .orb-amber {
+      width: 450px; height: 450px;
+      background: radial-gradient(circle, #FF9F1C 0%, transparent 70%);
+      opacity: 0.14;
+      top: 40px; right: 5%;
+    }
+    .orb-teal-2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #00C896 0%, transparent 70%);
+      opacity: 0.07;
+      bottom: -200px; right: 15%;
+    }
+
+    /* ── Risk badge ── */
+    .risk-critical { background: rgba(255,59,92,0.15); color: #FF3B5C; border: 1px solid rgba(255,59,92,0.2); }
+    .risk-high      { background: rgba(255,107,53,0.15); color: #FF6B35; border: 1px solid rgba(255,107,53,0.2); }
+    .risk-medium    { background: rgba(255,184,0,0.15); color: #FFB800; border: 1px solid rgba(255,184,0,0.2); }
+    .risk-low       { background: rgba(0,200,150,0.15); color: #00C896; border: 1px solid rgba(0,200,150,0.2); }
+
+    /* ── Stats bar ── */
+    .stat-divider {
+      width: 1px;
+      height: 48px;
+      background: var(--border);
+    }
+
+    /* ── Feature icon ring ── */
+    .icon-ring {
+      width: 56px; height: 56px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,200,150,0.2);
+      background: rgba(0,200,150,0.08);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover .icon-ring {
+      background: rgba(0,200,150,0.15);
+      box-shadow: 0 0 20px rgba(0,200,150,0.15);
+    }
+
+    /* ── Step number ── */
+    .step-number {
+      font-family: 'Syne', sans-serif;
+      font-size: 56px;
+      font-weight: 800;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(0,200,150,0.25);
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* ── Check form input ── */
+    .check-input {
+      background: rgba(11,22,40,0.8);
+      border: 1px solid rgba(0,200,150,0.2);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 16px;
+      padding: 14px 20px;
+      border-radius: 12px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .check-input::placeholder { color: var(--text-muted); }
+    .check-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0,200,150,0.12);
+    }
+
+    /* ── Radio toggle ── */
+    .radio-toggle {
+      display: flex;
+      background: rgba(11,22,40,0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .radio-toggle label {
+      flex: 1;
+      text-align: center;
+      padding: 8px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Syne', sans-serif;
+      color: var(--text-muted);
+      transition: background 0.2s ease, color 0.2s ease;
+      user-select: none;
+    }
+    .radio-toggle input[type=radio] { display: none; }
+    .radio-toggle input[type=radio]:checked + label {
+      background: var(--primary);
+      color: #060A13;
+    }
+
+    /* ── Trust badge ── */
+    .trust-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(0,200,150,0.08);
+      border: 1px solid rgba(0,200,150,0.18);
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--primary);
+    }
+
+    /* ── Hero headline gradient ── */
+    .gradient-text {
+      background: linear-gradient(135deg, #00C896 0%, #00E5B0 40%, #7FFFD4 80%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Glow underline ── */
+    .glow-line {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--primary), transparent);
+      border-radius: 1px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Scroll reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.25,.8,.25,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+
+    /* ── Floating animation ── */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-12px); }
+    }
+    .float-slow { animation: float 6s ease-in-out infinite; }
+    .float-medium { animation: float 4.5s ease-in-out infinite 0.8s; }
+
+    /* ── Shield pulse ── */
+    @keyframes shield-pulse {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(0,200,150,0.4)); }
+      50%       { filter: drop-shadow(0 0 20px rgba(0,200,150,0.8)); }
+    }
+    .shield-glow { animation: shield-pulse 3s ease-in-out infinite; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,200,150,0.3); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════ NAVBAR ══ -->
+<nav style="position: sticky; top: 0; z-index: 50; background: rgba(6,10,19,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; height: 68px; gap: 32px;">
+
+    <!-- Logo -->
+    <a href="/" style="display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0;">
+      <svg class="shield-glow" width="32" height="36" viewBox="0 0 32 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 2L3 8V18C3 25.18 8.6 31.9 16 34C23.4 31.9 29 25.18 29 18V8L16 2Z" fill="rgba(0,200,150,0.15)" stroke="#00C896" stroke-width="1.5"/>
+        <path d="M11 17.5L14.5 21L21 14" stroke="#00C896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span style="font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: var(--text-main); letter-spacing: -0.03em;">RASELL</span>
+    </a>
+
+    <!-- Nav links -->
+    <div style="display: flex; align-items: center; gap: 28px; margin-left: 16px;">
+      <a href="#features" class="nav-link" data-th="คุณสมบัติ" data-en="Features">คุณสมบัติ</a>
+      <a href="#how-it-works" class="nav-link" data-th="วิธีการทำงาน" data-en="How It Works">วิธีการทำงาน</a>
+      <a href="#brokers" class="nav-link" data-th="แหล่งข้อมูล" data-en="Data Sources">แหล่งข้อมูล</a>
+    </div>
+
+    <!-- Right side -->
+    <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
+      <button id="langToggle" onclick="toggleLang()">EN</button>
+      <a href="/login.html" class="btn-ghost" style="padding: 9px 20px; border-radius: 10px; font-size: 14px; text-decoration: none;" data-th="เข้าสู่ระบบ" data-en="Login">เข้าสู่ระบบ</a>
+      <a href="/login.html?tab=register" class="btn-primary" style="padding: 10px 22px; border-radius: 10px; font-size: 14px; text-decoration: none;" data-th="เริ่มใช้งานฟรี" data-en="Get Started Free">เริ่มใช้งานฟรี</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════ HERO ══ -->
+<section style="position: relative; overflow: hidden; padding: 100px 24px 80px; min-height: 90vh; display: flex; align-items: center;">
+  <!-- Orbs -->
+  <div class="orb orb-teal"></div>
+  <div class="orb orb-amber float-medium"></div>
+  <div class="orb orb-teal-2"></div>
+
+  <!-- Grid dots bg -->
+  <div style="position: absolute; inset: 0; pointer-events: none; opacity: 0.04;"
+       style="background-image: radial-gradient(rgba(0,200,150,1) 1px, transparent 1px); background-size: 32px 32px;">
+  </div>
+
+  <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; position: relative; z-index: 1; width: 100%;">
+
+    <!-- Left: copy -->
+    <div>
+      <!-- Badge -->
+      <div style="margin-bottom: 24px;">
+        <span class="trust-badge">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1L2 3.5V7C2 9.98 4.2 12.78 7 13.5C9.8 12.78 12 9.98 12 7V3.5L7 1Z" fill="currentColor" opacity="0.4"/><path d="M5 7L6.5 8.5L9 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-th="PDPA Compliant — พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562" data-en="PDPA Compliant — Personal Data Protection Act B.E. 2562">PDPA Compliant — พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</span>
+        </span>
+      </div>
+
+      <!-- Headline -->
+      <h1 style="font-size: clamp(40px, 5vw, 64px); font-weight: 800; margin-bottom: 20px; line-height: 1.1;">
+        <span class="gradient-text" data-th="ปกป้องข้อมูล" data-en="Protect Your">ปกป้องข้อมูล</span><br/>
+        <span style="color: var(--text-main);" data-th="ส่วนตัวของคุณ" data-en="Personal Data">ส่วนตัวของคุณ</span>
+      </h1>
+
+      <p style="font-size: 18px; color: var(--text-muted); line-height: 1.75; margin-bottom: 32px; max-width: 480px;" data-th="RASELL ตรวจสอบข้อมูลของคุณในแหล่งข้อมูล 28 แหล่งของไทย และส่งคำขอลบข้อมูลตาม PDPA โดยอัตโนมัติ — ฟรี 100%" data-en="RASELL scans 28 Thai data sources for your personal data and automatically sends PDPA-compliant removal requests — completely free.">
+        RASELL ตรวจสอบข้อมูลของคุณในแหล่งข้อมูล 28 แหล่งของไทย และส่งคำขอลบข้อมูลตาม PDPA โดยอัตโนมัติ — ฟรี 100%
+      </p>
+
+      <!-- Check form -->
+      <div class="glass-card" style="padding: 24px; margin-bottom: 28px;">
+        <div class="radio-toggle" style="margin-bottom: 16px;" id="typeToggle">
+          <input type="radio" name="checkType" id="typeEmail" value="email" checked />
+          <label for="typeEmail" data-th="อีเมล" data-en="Email">อีเมล</label>
+          <input type="radio" name="checkType" id="typePhone" value="phone" />
+          <label for="typePhone" data-th="เบอร์โทร" data-en="Phone">เบอร์โทร</label>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <input id="checkInput" class="check-input" type="text"
+            placeholder="กรอกอีเมลของคุณ..."
+            data-th-placeholder="กรอกอีเมลของคุณ..."
+            data-en-placeholder="Enter your email address..."
+            style="flex: 1;" />
+          <button class="btn-primary" onclick="handleCheck()" style="padding: 14px 24px; border-radius: 12px; font-size: 15px; white-space: nowrap;" data-th="ตรวจสอบ" data-en="Check Now">ตรวจสอบ</button>
+        </div>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px;" data-th="ข้อมูลของคุณปลอดภัย ไม่มีการเก็บไว้โดยไม่ได้รับอนุญาต" data-en="Your data is safe. Nothing is stored without your consent.">ข้อมูลของคุณปลอดภัย ไม่มีการเก็บไว้โดยไม่ได้รับอนุญาต</p>
+      </div>
+
+      <!-- Trust indicators -->
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <span class="trust-badge">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M4.5 7L6 8.5L9.5 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-th="28 แหล่งข้อมูล" data-en="28 Data Sources">28 แหล่งข้อมูล</span>
+        </span>
+        <span class="trust-badge">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L8.5 4.5L12 5L9.5 7.5L10 11L7 9.5L4 11L4.5 7.5L2 5L5.5 4.5L7 1.5Z" fill="currentColor" opacity="0.5" stroke="currentColor" stroke-width="1"/></svg>
+          <span data-th="ฟรี 100%" data-en="100% Free">ฟรี 100%</span>
+        </span>
+        <span class="trust-badge">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="5" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 5V4a2 2 0 014 0v1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span data-th="เข้ารหัสข้อมูล" data-en="Encrypted & Secure">เข้ารหัสข้อมูล</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Right: visual -->
+    <div class="float-slow" style="position: relative; display: flex; justify-content: center; align-items: center;">
+      <!-- Main shield visual -->
+      <div style="position: relative; width: 380px; height: 420px; display: flex; align-items: center; justify-content: center;">
+        <!-- Outer glow ring -->
+        <div style="position: absolute; width: 340px; height: 340px; border-radius: 50%; border: 1px solid rgba(0,200,150,0.15); background: radial-gradient(circle, rgba(0,200,150,0.05) 0%, transparent 70%);"></div>
+        <div style="position: absolute; width: 280px; height: 280px; border-radius: 50%; border: 1px solid rgba(0,200,150,0.1);"></div>
+
+        <!-- Shield SVG -->
+        <svg width="160" height="180" viewBox="0 0 160 180" fill="none" xmlns="http://www.w3.org/2000/svg" class="shield-glow">
+          <path d="M80 8L16 36V88C16 126 44 161 80 172C116 161 144 126 144 88V36L80 8Z" fill="rgba(0,200,150,0.08)" stroke="#00C896" stroke-width="2"/>
+          <path d="M80 8L16 36V88C16 126 44 161 80 172C116 161 144 126 144 88V36L80 8Z" fill="url(#shieldGrad)"/>
+          <defs>
+            <linearGradient id="shieldGrad" x1="80" y1="8" x2="80" y2="172" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00C896" stop-opacity="0.15"/>
+              <stop offset="100%" stop-color="#00C896" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <path d="M56 88L70 102L104 70" stroke="#00C896" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <!-- Floating mini cards -->
+        <div class="glass-card" style="position: absolute; top: 20px; right: -20px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; min-width: 160px;">
+          <div style="width: 8px; height: 8px; border-radius: 50%; background: #FF3B5C; box-shadow: 0 0 8px #FF3B5C; flex-shrink: 0;"></div>
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted);" data-th="พบข้อมูล" data-en="Data Found">พบข้อมูล</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">TrueMove H</div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="position: absolute; bottom: 60px; left: -30px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; min-width: 160px;">
+          <div style="width: 8px; height: 8px; border-radius: 50%; background: #00C896; box-shadow: 0 0 8px #00C896; flex-shrink: 0;"></div>
+          <div>
+            <div style="font-size: 11px; color: var(--text-muted);" data-th="ลบสำเร็จ" data-en="Removed">ลบสำเร็จ</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">Shopee Thailand</div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="position: absolute; bottom: 20px; right: -10px; padding: 10px 14px;">
+          <div style="font-size: 11px; color: var(--text-muted);" data-th="คะแนนความเสี่ยง" data-en="Risk Score">คะแนนความเสี่ยง</div>
+          <div style="font-size: 26px; font-family: 'Syne',sans-serif; font-weight: 800; color: #FFB800; line-height: 1.1;">72</div>
+          <div style="font-size: 11px; color: #FFB800;" data-th="ปานกลาง" data-en="Medium">ปานกลาง</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ STATS BAR ══ -->
+<section style="background: var(--bg-surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 40px 24px;">
+  <div style="max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 60px; flex-wrap: wrap;">
+    <div style="text-align: center;">
+      <div style="font-family: 'Syne',sans-serif; font-size: 40px; font-weight: 800; color: var(--primary); line-height: 1;">28</div>
+      <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;" data-th="แหล่งข้อมูลที่ตรวจสอบ" data-en="Data Brokers Tracked">แหล่งข้อมูลที่ตรวจสอบ</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div style="text-align: center;">
+      <div style="font-family: 'Syne',sans-serif; font-size: 40px; font-weight: 800; color: var(--primary); line-height: 1;">฿0</div>
+      <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;" data-th="ค่าใช้จ่ายทั้งหมด" data-en="Total Cost">ค่าใช้จ่ายทั้งหมด</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div style="text-align: center;">
+      <div style="font-family: 'Syne',sans-serif; font-size: 40px; font-weight: 800; color: var(--primary); line-height: 1;">PDPA</div>
+      <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;" data-th="รับรองตาม พ.ร.บ. 2562" data-en="Certified B.E. 2562">รับรองตาม พ.ร.บ. 2562</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div style="text-align: center;">
+      <div style="font-family: 'Syne',sans-serif; font-size: 40px; font-weight: 800; color: var(--primary); line-height: 1;">30<span style="font-size: 20px;">วัน</span></div>
+      <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;" data-th="เวลาเฉลี่ยในการลบข้อมูล" data-en="Avg. Removal Time">เวลาเฉลี่ยในการลบข้อมูล</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ FEATURES ══ -->
+<section id="features" style="padding: 100px 24px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <!-- Section header -->
+    <div style="text-align: center; margin-bottom: 64px;" class="reveal">
+      <span style="font-size: 13px; font-weight: 600; color: var(--primary); letter-spacing: 0.12em; text-transform: uppercase;" data-th="คุณสมบัติหลัก" data-en="CORE FEATURES">คุณสมบัติหลัก</span>
+      <h2 style="font-size: clamp(28px, 4vw, 44px); font-weight: 800; margin-top: 12px; margin-bottom: 16px;" data-th="ทุกอย่างที่คุณต้องการเพื่อ<br/>ความเป็นส่วนตัว" data-en="Everything You Need for<br/>Digital Privacy">ทุกอย่างที่คุณต้องการเพื่อ<br/>ความเป็นส่วนตัว</h2>
+      <div class="glow-line" style="width: 60px; margin: 0 auto;"></div>
+    </div>
+
+    <!-- Feature cards grid -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;">
+
+      <!-- Card 1 -->
+      <div class="glass-card reveal reveal-delay-1" style="padding: 32px;">
+        <div class="icon-ring" style="margin-bottom: 20px;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="#00C896" stroke-width="1.8"/>
+            <path d="M16 16L21 21" stroke="#00C896" stroke-width="2" stroke-linecap="round"/>
+            <path d="M8 11H14M11 8V14" stroke="#00C896" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 12px;" data-th="สแกนและตรวจจับ" data-en="Scan & Detect">สแกนและตรวจจับ</h3>
+        <p style="color: var(--text-muted); font-size: 15px; line-height: 1.7;" data-th="ตรวจสอบว่าข้อมูลส่วนตัวของคุณปรากฏอยู่ในแหล่งข้อมูล 28 แห่งในไทยหรือไม่ รวมถึงบริษัทโทรคมนาคม แพลตฟอร์มอีคอมเมิร์ซ และผู้รวบรวมข้อมูล" data-en="Check if your personal data appears across 28 Thai data sources — telecom companies, e-commerce platforms, marketing brokers and data aggregators.">ตรวจสอบว่าข้อมูลส่วนตัวของคุณปรากฏอยู่ในแหล่งข้อมูล 28 แห่งในไทยหรือไม่ รวมถึงบริษัทโทรคมนาคม แพลตฟอร์มอีคอมเมิร์ซ และผู้รวบรวมข้อมูล</p>
+        <!-- Risk badges row -->
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 20px;">
+          <span class="risk-critical" style="padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;" data-th="วิกฤต" data-en="Critical">วิกฤต</span>
+          <span class="risk-high" style="padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;" data-th="สูง" data-en="High">สูง</span>
+          <span class="risk-medium" style="padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;" data-th="ปานกลาง" data-en="Medium">ปานกลาง</span>
+          <span class="risk-low" style="padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;" data-th="ต่ำ" data-en="Low">ต่ำ</span>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="glass-card reveal reveal-delay-2" style="padding: 32px;">
+        <div class="icon-ring" style="margin-bottom: 20px;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <path d="M4 13C4 8.03 8.03 4 13 4C17.97 4 22 8.03 22 13" stroke="#00C896" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M13 4V8M22 13H18" stroke="#00C896" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M9 16L11.5 18.5L17.5 12.5" stroke="#00C896" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 12px;" data-th="ลบข้อมูลอัตโนมัติ" data-en="Auto-Remove Data">ลบข้อมูลอัตโนมัติ</h3>
+        <p style="color: var(--text-muted); font-size: 15px; line-height: 1.7;" data-th="ส่งคำขอลบข้อมูลตาม PDPA มาตรา 33 ไปยังแหล่งข้อมูลที่พบโดยอัตโนมัติ ด้วยเทมเพลตสองภาษาไทย-อังกฤษที่มีผลทางกฎหมาย" data-en="Automatically send PDPA Section 33 erasure requests to all identified brokers, using bilingual Thai-English legal templates.">ส่งคำขอลบข้อมูลตาม PDPA มาตรา 33 ไปยังแหล่งข้อมูลที่พบโดยอัตโนมัติ ด้วยเทมเพลตสองภาษาไทย-อังกฤษที่มีผลทางกฎหมาย</p>
+        <div style="margin-top: 20px; padding: 12px 16px; background: rgba(0,200,150,0.06); border: 1px solid rgba(0,200,150,0.12); border-radius: 10px;">
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;" data-th="อ้างอิงกฎหมาย" data-en="Legal Reference">อ้างอิงกฎหมาย</div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--primary);">พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 มาตรา 33</div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="glass-card reveal reveal-delay-3" style="padding: 32px;">
+        <div class="icon-ring" style="margin-bottom: 20px;">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <rect x="3" y="3" width="20" height="20" rx="3" stroke="#00C896" stroke-width="1.8"/>
+            <path d="M7 16L10 12L13 14L16 9L19 12" stroke="#00C896" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 12px;" data-th="ติดตามความคืบหน้า" data-en="Track Progress">ติดตามความคืบหน้า</h3>
+        <p style="color: var(--text-muted); font-size: 15px; line-height: 1.7;" data-th="ติดตามสถานะคำขอลบข้อมูลทุกรายการ ตรวจสอบว่าแหล่งข้อมูลใดตอบสนองแล้ว และดูคะแนนความเป็นส่วนตัวที่ปรับปรุงขึ้น" data-en="Track every removal request status, see which brokers have responded, and watch your privacy score improve over time.">ติดตามสถานะคำขอลบข้อมูลทุกรายการ ตรวจสอบว่าแหล่งข้อมูลใดตอบสนองแล้ว และดูคะแนนความเป็นส่วนตัวที่ปรับปรุงขึ้น</p>
+        <!-- Mini status badges -->
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; color: var(--text-muted);">TrueMove H</span>
+            <span style="padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(0,200,150,0.15); color: #00C896; border: 1px solid rgba(0,200,150,0.2);" data-th="เสร็จสิ้น" data-en="Completed">เสร็จสิ้น</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; color: var(--text-muted);">Shopee Thailand</span>
+            <span style="padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.2);" data-th="ส่งแล้ว" data-en="Sent">ส่งแล้ว</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; color: var(--text-muted);">JobsDB Thailand</span>
+            <span style="padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(255,184,0,0.15); color: #FFB800; border: 1px solid rgba(255,184,0,0.2);" data-th="รอดำเนินการ" data-en="Pending">รอดำเนินการ</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ DATA SOURCES PREVIEW ══ -->
+<section id="brokers" style="padding: 80px 24px; background: var(--bg-surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div style="text-align: center; margin-bottom: 48px;" class="reveal">
+      <span style="font-size: 13px; font-weight: 600; color: var(--primary); letter-spacing: 0.12em; text-transform: uppercase;" data-th="แหล่งข้อมูลที่ตรวจสอบ" data-en="MONITORED SOURCES">แหล่งข้อมูลที่ตรวจสอบ</span>
+      <h2 style="font-size: clamp(24px, 3.5vw, 38px); font-weight: 800; margin-top: 12px;" data-th="28 แหล่งข้อมูลที่เราตรวจสอบ" data-en="28 Thai Data Sources We Monitor">28 แหล่งข้อมูลที่เราตรวจสอบ</h2>
+    </div>
+
+    <!-- Category filter pills -->
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 36px;" class="reveal">
+      <button class="btn-primary" style="padding: 7px 18px; border-radius: 20px; font-size: 13px;" data-th="ทั้งหมด" data-en="All">ทั้งหมด</button>
+      <button class="btn-ghost" style="padding: 7px 18px; border-radius: 20px; font-size: 13px;" data-th="โทรคมนาคม" data-en="Telecom">โทรคมนาคม</button>
+      <button class="btn-ghost" style="padding: 7px 18px; border-radius: 20px; font-size: 13px;" data-th="อีคอมเมิร์ซ" data-en="E-Commerce">อีคอมเมิร์ซ</button>
+      <button class="btn-ghost" style="padding: 7px 18px; border-radius: 20px; font-size: 13px;" data-th="การตลาด" data-en="Marketing">การตลาด</button>
+      <button class="btn-ghost" style="padding: 7px 18px; border-radius: 20px; font-size: 13px;" data-th="โซเชียล" data-en="Social">โซเชียล</button>
+    </div>
+
+    <!-- Broker grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;" id="brokerGrid">
+      <!-- Populated by JS -->
+    </div>
+
+    <div style="text-align: center; margin-top: 36px;" class="reveal">
+      <a href="/login.html?tab=register" class="btn-primary" style="padding: 14px 36px; border-radius: 12px; font-size: 16px; text-decoration: none; display: inline-flex;" data-th="ตรวจสอบข้อมูลของคุณตอนนี้" data-en="Check Your Data Now">ตรวจสอบข้อมูลของคุณตอนนี้</a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ HOW IT WORKS ══ -->
+<section id="how-it-works" style="padding: 100px 24px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div style="text-align: center; margin-bottom: 72px;" class="reveal">
+      <span style="font-size: 13px; font-weight: 600; color: var(--primary); letter-spacing: 0.12em; text-transform: uppercase;" data-th="วิธีการทำงาน" data-en="HOW IT WORKS">วิธีการทำงาน</span>
+      <h2 style="font-size: clamp(28px, 4vw, 44px); font-weight: 800; margin-top: 12px;" data-th="3 ขั้นตอนง่ายๆ สู่ความเป็นส่วนตัว" data-en="3 Simple Steps to Privacy">3 ขั้นตอนง่ายๆ สู่ความเป็นส่วนตัว</h2>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; position: relative;">
+      <!-- Connector line -->
+      <div style="position: absolute; top: 40px; left: 16.67%; right: 16.67%; height: 1px; background: linear-gradient(90deg, transparent, var(--primary), var(--primary), transparent); opacity: 0.2; pointer-events: none;"></div>
+
+      <!-- Step 1 -->
+      <div class="reveal reveal-delay-1" style="text-align: center; padding: 0 16px;">
+        <div class="step-number">01</div>
+        <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(0,200,150,0.1); border: 1px solid rgba(0,200,150,0.2); display: flex; align-items: center; justify-content: center; margin: 16px auto;">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M14 4L4 9V15C4 20.5 8.3 25.6 14 27C19.7 25.6 24 20.5 24 15V9L14 4Z" stroke="#00C896" stroke-width="1.8" fill="rgba(0,200,150,0.1)"/>
+            <circle cx="14" cy="15" r="4" stroke="#00C896" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 12px;" data-th="สมัครบัญชี" data-en="Create Account">สมัครบัญชี</h3>
+        <p style="color: var(--text-muted); font-size: 15px; line-height: 1.7;" data-th="สมัครฟรีในไม่กี่วินาที ไม่ต้องใช้บัตรเครดิต" data-en="Sign up for free in seconds. No credit card required.">สมัครฟรีในไม่กี่วินาที ไม่ต้องใช้บัตรเครดิต</p>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="reveal reveal-delay-2" style="text-align: center; padding: 0 16px;">
+        <div class="step-number">02</div>
+        <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(0,200,150,0.1); border: 1px solid rgba(0,200,150,0.2); display: flex; align-items: center; justify-content: center; margin: 16px auto;">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <circle cx="12" cy="12" r="7" stroke="#00C896" stroke-width="1.8"/>
+            <path d="M17 17L23 23" stroke="#00C896" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 12px;" data-th="ตรวจสอบข้อมูล" data-en="Scan Your Data">ตรวจสอบข้อมูล</h3>
+        <p style="color: var(--text-muted); font-size: 15px; line-height: 1.7;" data-th="ป้อนอีเมลหรือเบอร์โทรศัพท์ของคุณ เราจะตรวจสอบแหล่งข้อมูล 28 แห่งทันที" data-en="Enter your email or phone number. We instantly check 28 Thai data sources for your information.">ป้อนอีเมลหรือเบอร์โทรศัพท์ของคุณ เราจะตรวจสอบแหล่งข้อมูล 28 แห่งทันที</p>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="reveal reveal-delay-3" style="text-align: center; padding: 0 16px;">
+        <div class="step-number">03</div>
+        <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(0,200,150,0.1); border: 1px solid rgba(0,200,150,0.2); display: flex; align-items: center; justify-content: center; margin: 16px auto;">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M6 14L10 18L22 8" stroke="#00C896" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 12px;" data-th="ลบข้อมูลอัตโนมัติ" data-en="Auto-Remove & Monitor">ลบข้อมูลอัตโนมัติ</h3>
+        <p style="color: var(--text-muted); font-size: 15px; line-height: 1.7;" data-th="คลิกเดียวส่งคำขอลบข้อมูลตาม PDPA ไปยังทุกแหล่ง แล้วติดตามผลในแดชบอร์ด" data-en="One click sends PDPA erasure requests to all brokers. Monitor responses from your dashboard.">คลิกเดียวส่งคำขอลบข้อมูลตาม PDPA ไปยังทุกแหล่ง แล้วติดตามผลในแดชบอร์ด</p>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div style="margin-top: 72px; text-align: center;" class="reveal">
+      <div class="glass-card" style="display: inline-block; padding: 48px 64px;">
+        <h3 style="font-size: 28px; font-weight: 800; margin-bottom: 16px;" data-th="พร้อมปกป้องข้อมูลของคุณแล้วหรือยัง?" data-en="Ready to Take Back Your Privacy?">พร้อมปกป้องข้อมูลของคุณแล้วหรือยัง?</h3>
+        <p style="color: var(--text-muted); font-size: 16px; margin-bottom: 28px; max-width: 480px; margin-left: auto; margin-right: auto;" data-th="เริ่มตรวจสอบและลบข้อมูลส่วนตัวของคุณจากแหล่งข้อมูลชั้นนำในไทย ฟรี 100%" data-en="Start scanning and removing your personal data from Thailand's leading data sources. 100% free.">เริ่มตรวจสอบและลบข้อมูลส่วนตัวของคุณจากแหล่งข้อมูลชั้นนำในไทย ฟรี 100%</p>
+        <a href="/login.html?tab=register" class="btn-primary" style="padding: 16px 40px; border-radius: 12px; font-size: 17px; text-decoration: none; display: inline-flex;" data-th="เริ่มใช้งานฟรีทันที" data-en="Get Started Free — Now">เริ่มใช้งานฟรีทันที</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════ FOOTER ══ -->
+<footer style="padding: 48px 24px 32px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; margin-bottom: 48px;">
+      <!-- Brand col -->
+      <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+          <svg width="28" height="32" viewBox="0 0 32 36" fill="none"><path d="M16 2L3 8V18C3 25.18 8.6 31.9 16 34C23.4 31.9 29 25.18 29 18V8L16 2Z" fill="rgba(0,200,150,0.15)" stroke="#00C896" stroke-width="1.5"/><path d="M11 17.5L14.5 21L21 14" stroke="#00C896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span style="font-family: 'Syne',sans-serif; font-weight: 800; font-size: 18px;">RASELL</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.7; max-width: 280px;" data-th="แพลตฟอร์มปกป้องความเป็นส่วนตัวสำหรับผู้ใช้ชาวไทย ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562" data-en="Privacy protection platform for Thai users, powered by the Personal Data Protection Act B.E. 2562.">แพลตฟอร์มปกป้องความเป็นส่วนตัวสำหรับผู้ใช้ชาวไทย ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</p>
+      </div>
+      <!-- Product -->
+      <div>
+        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;" data-th="บริการ" data-en="Product">บริการ</h4>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a href="#features" class="nav-link" data-th="คุณสมบัติ" data-en="Features">คุณสมบัติ</a>
+          <a href="#brokers" class="nav-link" data-th="แหล่งข้อมูล" data-en="Data Sources">แหล่งข้อมูล</a>
+          <a href="#how-it-works" class="nav-link" data-th="วิธีการทำงาน" data-en="How It Works">วิธีการทำงาน</a>
+        </div>
+      </div>
+      <!-- Legal -->
+      <div>
+        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;" data-th="กฎหมาย" data-en="Legal">กฎหมาย</h4>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a href="#" class="nav-link" data-th="นโยบายความเป็นส่วนตัว" data-en="Privacy Policy">นโยบายความเป็นส่วนตัว</a>
+          <a href="#" class="nav-link" data-th="ข้อกำหนดการใช้งาน" data-en="Terms of Service">ข้อกำหนดการใช้งาน</a>
+          <a href="#" class="nav-link" data-th="PDPA Compliance" data-en="PDPA Compliance">PDPA Compliance</a>
+        </div>
+      </div>
+      <!-- Account -->
+      <div>
+        <h4 style="font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;" data-th="บัญชี" data-en="Account">บัญชี</h4>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a href="/login.html" class="nav-link" data-th="เข้าสู่ระบบ" data-en="Login">เข้าสู่ระบบ</a>
+          <a href="/login.html?tab=register" class="nav-link" data-th="สมัครสมาชิก" data-en="Register">สมัครสมาชิก</a>
+          <a href="/dashboard.html" class="nav-link" data-th="แดชบอร์ด" data-en="Dashboard">แดชบอร์ด</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="glow-line"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 24px; flex-wrap: wrap; gap: 12px;">
+      <p style="color: var(--text-muted); font-size: 13px;" data-th="© 2026 RASELL. สงวนลิขสิทธิ์ — ปฏิบัติตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562" data-en="© 2026 RASELL. All rights reserved — PDPA B.E. 2562 Compliant">© 2026 RASELL. สงวนลิขสิทธิ์ — ปฏิบัติตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</p>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 6px var(--primary);"></div>
+        <span style="font-size: 12px; color: var(--primary); font-weight: 600;" data-th="ระบบออนไลน์" data-en="System Online">ระบบออนไลน์</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── Language Toggle ──────────────────────────────────────────────────────────
+let lang = localStorage.getItem('lang') || 'th';
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('lang', l);
+  document.querySelectorAll('[data-th]').forEach(el => {
+    if (el.tagName === 'INPUT') return;
+    el.textContent = l === 'th' ? el.dataset.th : el.dataset.en;
+  });
+  document.querySelectorAll('[data-th-placeholder]').forEach(el => {
+    el.placeholder = l === 'th' ? el.dataset.thPlaceholder : el.dataset.enPlaceholder;
+  });
+  const toggle = document.getElementById('langToggle');
+  if (toggle) toggle.textContent = l === 'th' ? 'EN' : 'TH';
+}
+
+function toggleLang() {
+  setLang(lang === 'th' ? 'en' : 'th');
+}
+
+// ── Check form ───────────────────────────────────────────────────────────────
+function handleCheck() {
+  const input = document.getElementById('checkInput').value.trim();
+  const type = document.querySelector('input[name=checkType]:checked').value;
+  if (!input) {
+    document.getElementById('checkInput').focus();
+    return;
+  }
+  window.location.href = `/login.html?tab=register&checkInput=${encodeURIComponent(input)}&checkType=${type}`;
+}
+
+document.getElementById('checkInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') handleCheck();
+});
+
+// Update placeholder on radio change
+document.querySelectorAll('input[name=checkType]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const isPhone = radio.value === 'phone';
+    const inp = document.getElementById('checkInput');
+    if (lang === 'th') {
+      inp.placeholder = isPhone ? 'กรอกเบอร์โทรศัพท์ของคุณ...' : 'กรอกอีเมลของคุณ...';
+      inp.dataset.thPlaceholder = inp.placeholder;
+    } else {
+      inp.placeholder = isPhone ? 'Enter your phone number...' : 'Enter your email address...';
+      inp.dataset.enPlaceholder = inp.placeholder;
+    }
+  });
+});
+
+// ── Broker grid ──────────────────────────────────────────────────────────────
+const riskColors = {
+  critical: { bg: 'rgba(255,59,92,0.12)', color: '#FF3B5C', border: 'rgba(255,59,92,0.2)' },
+  high:     { bg: 'rgba(255,107,53,0.12)', color: '#FF6B35', border: 'rgba(255,107,53,0.2)' },
+  medium:   { bg: 'rgba(255,184,0,0.12)', color: '#FFB800', border: 'rgba(255,184,0,0.2)' },
+  low:      { bg: 'rgba(0,200,150,0.12)', color: '#00C896', border: 'rgba(0,200,150,0.2)' },
+};
+
+const riskLabelsTh = { critical: 'วิกฤต', high: 'สูง', medium: 'ปานกลาง', low: 'ต่ำ' };
+const riskLabelsEn = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
+
+async function loadBrokers() {
+  try {
+    const res = await fetch('http://localhost:3001/api/brokers');
+    if (!res.ok) throw new Error('API unavailable');
+    const data = await res.json();
+    renderBrokers(data);
+  } catch (_) {
+    // Fallback: just show a message
+    document.getElementById('brokerGrid').innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px; font-size: 14px;">
+        <a href="/login.html?tab=register" style="color: var(--primary); text-decoration: none; font-weight: 600;">สมัครบัญชี</a> เพื่อดูรายการแหล่งข้อมูลทั้งหมด
+      </div>`;
+  }
+}
+
+function renderBrokers(brokers) {
+  const grid = document.getElementById('brokerGrid');
+  grid.innerHTML = brokers.map(b => {
+    const rc = riskColors[b.risk];
+    const label = lang === 'th' ? riskLabelsTh[b.risk] : riskLabelsEn[b.risk];
+    return `<div class="glass-card" style="padding: 16px 18px; cursor: default;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+        <div style="font-size: 14px; font-weight: 600; color: var(--text-main); line-height: 1.3;">${b.name}</div>
+        ${b.knownBreach ? `<div title="Known Breach" style="flex-shrink:0; width:8px;height:8px;border-radius:50%;background:#FF3B5C;box-shadow:0 0 6px #FF3B5C;margin-top:4px;"></div>` : ''}
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">${lang === 'th' ? b.categoryTh : b.category.replace('_',' ')}</div>
+      <span style="padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+        background: ${rc.bg}; color: ${rc.color}; border: 1px solid ${rc.border};">
+        ${label}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+loadBrokers();
+
+// ── Scroll reveal ────────────────────────────────────────────────────────────
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+revealEls.forEach(el => observer.observe(el));
+
+// ── Init lang ─────────────────────────────────────────────────────────────────
+setLang(lang);
+</script>
+</body>
+</html>
